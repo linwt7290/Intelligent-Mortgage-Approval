@@ -1,0 +1,25 @@
+# Local Python environment and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local credentials and machine-specific configuration
+.env
+.env.*
+!.env.example
+.aws/
+.vscode/
+.idea/
+
+# Generated evaluation results
+*-traces.jsonl
+*-scores.txt
+my-traces.jsonl
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
