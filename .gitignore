@@ -14,6 +14,7 @@ __pycache__/
 .idea/
 
 # Generated evaluation results
+logs/
 *-traces.jsonl
 *-scores.txt
 my-traces.jsonl
