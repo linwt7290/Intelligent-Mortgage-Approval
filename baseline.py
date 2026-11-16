@@ -1,5 +1,5 @@
 """Run your system over a case file and print one trace per line.
-所有用例测试
+
     python baseline.py cases-dev.jsonl policy-2026
     python baseline.py cases-dev.jsonl policy-2026 d001 d030      # a few cases
 
@@ -33,22 +33,9 @@ def main():
             sys.exit("no such case: " + ", ".join(sorted(missing)))
 
     system.setup(sys.argv[2])
-    # rows = harness.run_cases(system, cases)
-    # for row in rows:
-        #print(json.dumps(row, ensure_ascii=False), flush=True)
-    rows = []
-    total = len(cases)
-    for completed, case in enumerate(cases, start=1):
-        row = harness.run_case(system, case)
-        rows.append(row)
+    rows = harness.run_cases(system, cases)
+    for row in rows:
         print(json.dumps(row, ensure_ascii=False), flush=True)
-        print(
-            f"\rCompleted {completed}/{total} cases",
-            end="",
-            file=sys.stderr,
-            flush=True,
-        )
-
 
     seconds = [row["seconds"] for row in rows]
     empty = sum(1 for row in rows if row["status"] != "ok")

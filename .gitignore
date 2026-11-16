@@ -18,6 +18,7 @@ __pycache__/
 *-scores.txt
 my-traces.jsonl
 *.log
+logs/
 
 # OS files
 .DS_Store
