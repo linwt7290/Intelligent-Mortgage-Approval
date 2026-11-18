@@ -1,8 +1,8 @@
 """Loan assistant: extract facts, select policy, calculate and decide.
 
 Submission entry points: setup(policy_dir) once, then decide(text) per applicant.
-LLM calls are limited to applicant extraction and task-based policy selection.
-Policy parameters, calculations and final eligibility checks are handled in Python.
+Retrieve policy passages with embeddings and ground model output in the manual.
+Python performs arithmetic and evaluates the supported eligibility conditions.
 Each trace contains fields, clauses, calc, decision and failed_rules. An empty
 decision means required information is missing and no known rule has failed.
 """
@@ -14,11 +14,13 @@ import time
 import urllib.error
 import uuid
 from datetime import datetime, timezone
+from pathlib import Path
+from collections import Counter
 
 import rag
 
 FIELDS = rag.FIELDS
-RULE_ID = re.compile(r"\*\*([A-Z]{1,2}-\d+A?)")
+RULE_ID = re.compile(r"(?m)^\s*(?:#{1,6}\s+|[-*]\s+)?(?:\*\*|\[)?([A-Z][A-Z0-9]*-\d+[A-Z]*)\b")
 CALC_KEYS = ('loan_amount', 'interest_rate', 'recognised_income', 'monthly_payment',
              'dsr', 'stress_dsr', 'ltv')
 INDEX = None
@@ -61,7 +63,7 @@ def _logged_chat_request(url, payload):
     return response
 
 
-def chat(system_prompt, user_prompt, max_tokens=400):
+def chat(system_prompt, user_prompt, max_tokens=400, output_schema=None):
     """One chat completion from the OpenAI-compatible endpoint.
 
     Thinking is turned off in two ways because the two servers we support
@@ -81,6 +83,11 @@ def chat(system_prompt, user_prompt, max_tokens=400):
         "reasoning_effort": "none",
         "chat_template_kwargs": {"enable_thinking": False},
     }
+    if output_schema is not None:
+        payload["response_format"] = {
+            "type": "json_schema",
+            "json_schema": {"name": "policy_parameters", "strict": True, "schema": output_schema},
+        }
     try:
         response = _logged_chat_request(url, payload)
     except urllib.error.HTTPError as error:
@@ -527,149 +534,164 @@ def extract_fields(text):
 
 
 # ==================== 2. 政策处理 ====================
-def classify_policy_document(source, text):
-    """Classify by title and introductory text; keep uncertainty and provenance.
-
-    A version candidate is not a declaration of legal/current applicability.
-    Historical material stays available for future time-specific selection.
-    """
-    lines = [line.strip() for line in text.splitlines() if line.strip()]
-    title = lines[0].lstrip('# ').strip() if lines else ''
-    intro = '\n'.join(lines[:5])
-    low_title, low_intro = title.lower(), intro.lower()
-    rules = [
-        ('rate_notice', r'rate notice|利率公告'),
-        ('worked_examples', r'worked examples|worked example|算例'),
-        ('faq', r'\bfaq\b|frequently asked|常见问题|常見問題'),
-        ('glossary', r'glossary|术语|術語'),
-        ('promotions', r'promotions?|营销|推廣'),
-        ('procedures', r'procedures?|流程|手续|手續'),
-        ('fees', r'fees|收费|收費'),
-        ('services', r'accounts? and (?:general )?services|deposit accounts?|investment|insurance|账户|存款|保险'),
-        ('normative', r'policy|terms|rules|规定|規定|政策|条款|條款'),
-    ]
-    kind, reasons = 'unknown', []
-    for label, pattern in rules:
-        if re.search(pattern, low_title):
-            kind = label
-            reasons.append('Title identifies ' + label)
-            break
-    topics = []
-    topic_patterns = {
-        'mortgage': r'mortgage|home loan|住宅按揭|房贷|房貸',
-        'income': r'income recognition|收入认可|收入認可',
-        'credit_cards': r'credit card|信用卡',
-        'personal_loan': r'personal (?:instalment )?loan|私人贷款|私人貸款',
-        'car_loan': r'car loan|汽车贷款|汽車貸款',
-        'student_loan': r'student loan|education loan|graduate loan|学生贷款|學生貸款',
-        'business_loan': r'business loan|sme|商业贷款|商業貸款',
-        'deposits': r'deposit|存款',
-    }
-    for topic, pattern in topic_patterns.items():
-        # Notices can cover several products; other documents use titles to avoid
-        # cross-reference sentences being mistaken for the document's main scope.
-        scope = text.lower() if kind == 'rate_notice' else low_title
-        if re.search(pattern, scope):
-            topics.append(topic)
-    replaced = bool(re.search(r'no longer in effect|replaced by|superseded by|'
-                              r'已被.*替代|不再生效|已废止|已廢止', low_intro))
-    archived = bool(re.search(r'archive|kept for reference|仅供参考|僅供參考', low_intro))
-    status = 'superseded' if replaced else 'archive' if archived else 'candidate'
-    if replaced:
-        reasons.append('Intro explicitly states replacement or no longer effective')
-    elif archived:
-        reasons.append('Title/intro marks historical/reference material')
-    else:
-        reasons.append('No explicit replacement found; applicability requires version selection')
-    edition = re.search(r'\b(\d{4})\s+edition\b', low_title)
-    notice = re.search(r'rate notice\s+(\d{4}-\d{2})', low_title)
-    effective = re.search(r'(?im)^\s*effective\s+([^\n.]+)', text)
-    replacement = re.search(r'(?i)(?:replaced|superseded)\s+by\s+([^\n.)]+)', intro)
-    return {
-        'source': source, 'title': title, 'kind': kind, 'topics': topics,
-        'status': status, 'edition': edition.group(1) if edition else None,
-        'notice_version': notice.group(1) if notice else None,
-        'effective_text': effective.group(1).strip() if effective else None,
-        'replaced_by_text': replacement.group(1).strip() if replacement else None,
-        'cross_product_rules': bool(re.search(r'for all .*?loan applications|for all loans|'
-                                             r'所有.*贷款申请', text, re.I)),
-        'reasons': reasons, 'evidence': intro,
-    }
-
-
-def select_mortgage_documents(catalog):
-    """Candidate selection for new mortgage approvals under the supplied manual.
-
-    This is not historical-interest answering. Unknown documents are reported,
-    not silently treated as valid rules. No filenames, years or clause IDs fixed.
-    """
-    selection = []
-    for doc in catalog:
-        row = dict(doc)
-        relevant = (bool(set(doc['topics']) & {'mortgage', 'income', 'credit_cards'})
-                    or doc.get('cross_product_rules', False))
-        selected = (doc['status'] == 'candidate' and relevant
-                    and doc['kind'] in ('normative', 'rate_notice'))
-        row['selected'] = selected
-        row['selection_reason'] = ('Relevant candidate normative policy/notice' if selected else
-                                   'Superseded/archive' if doc['status'] != 'candidate' else
-                                   'Not a relevant normative policy or rate notice')
-        selection.append(row)
-    # If several non-replaced notices exist, choose the latest explicitly dated
-    # version in this manual, not the execution machine's present date.
-    notices = [d for d in selection if d['selected'] and d['kind'] == 'rate_notice']
-    if len(notices) > 1:
-        if not all(d['notice_version'] for d in notices):
-            raise ValueError('Multiple rate notices without comparable versions; review policy catalog')
-        newest = max(d['notice_version'] for d in notices)
-        for doc in notices:
-            if doc['notice_version'] != newest:
-                doc['selected'] = False
-                doc['selection_reason'] = 'Earlier notice than latest candidate in supplied manual'
-    if not any(d['selected'] and 'mortgage' in d['topics'] and d['kind'] == 'normative' for d in selection):
-        raise ValueError('No candidate mortgage policy identified; review policy catalog')
-    return selection
-
-
-def mortgage_rule_chunks(doc, metadata):
-    """Index numbered rules, not standalone titles/introductions.
-
-    Preserve each rule's original text. Rate notices have no clause IDs, so keep
-    their mortgage rate lines with date context instead of inventing an ID.
-    """
-    text = doc['text']
-    if metadata['kind'] == 'rate_notice':
-        rates = [line.strip() for line in text.splitlines()
-                 if re.search(r'home mortgage|mortgage rate|住宅按揭|房贷|房貸', line, re.I)
-                 and re.search(r'\d+(?:\.\d+)?\s*%', line)]
-        context = metadata['title']
-        if metadata.get('effective_text'):
-            context += '\nEffective ' + metadata['effective_text']
-        return [context + '\n' + line for line in rates]
-    headers = list(re.finditer(r'(?m)^\s*\*\*[A-Z]{1,3}-\d+[A-Z]?\b[^\n]*', text))
-    return [text[match.start():headers[i + 1].start() if i + 1 < len(headers) else len(text)].strip()
-            for i, match in enumerate(headers)]
-
-
 def build_mortgage_index(policy_dir, embed=True):
-    """Classify first, then embed selected paragraphs with document provenance."""
-    documents = rag.load_documents(policy_dir)
-    catalog = select_mortgage_documents([
-        classify_policy_document(d['source'], d['text']) for d in documents])
-    selected = {d['source']: d for d in catalog if d['selected']}
-    chunks, sources = [], []
-    for doc in documents:
-        if doc['source'] in selected:
-            for chunk in mortgage_rule_chunks(doc, selected[doc['source']]):
-                chunks.append(chunk)
-                sources.append(doc['source'])
-    if not chunks:
-        raise ValueError('No mortgage rule paragraphs identified; review document format')
-    return {'sources': sources, 'chunks': chunks, 'vectors': rag.embed_texts(chunks) if embed else [],
-            'documents': catalog}
+    """Index all policy paragraphs and retain their original source."""
+    root = Path(policy_dir).resolve()
+    index = {'sources': [], 'chunks': [], 'contexts': [], 'vectors': []}
+    for path in sorted(root.rglob('*')):
+        if not path.is_file() or path.suffix.lower() not in {'.md', '.txt'}:
+            continue
+        if not path.resolve().is_relative_to(root):
+            continue
+        source = path.relative_to(root).as_posix()
+        paragraphs = rag.chunk_documents(path.read_text(encoding='utf-8-sig'))
+        introduction = ''
+        if len(paragraphs) > 1 and paragraphs[0].startswith('#'):
+            opening = paragraphs[1]
+            if not opening.startswith(('#', '-', '|')) and not RULE_ID.search(opening):
+                introduction = opening[:400]
+        heading = ''
+        for chunk in paragraphs:
+            if chunk.startswith('#'):
+                heading = chunk.splitlines()[0]
+                if chunk == heading:
+                    continue
+            # Keep separate adjacent clauses even in manuals that omit blank lines.
+            boundaries = [0, *(m.start() for m in RULE_ID.finditer(chunk) if m.start()), len(chunk)]
+            for start, end in zip(boundaries, boundaries[1:]):
+                passage = chunk[start:end].strip()
+                if passage:
+                    index['sources'].append(source)
+                    index['chunks'].append(passage)
+                    index['contexts'].append('\n'.join(filter(None, (heading, introduction))))
+    if not index['chunks']:
+        raise ValueError('No policy text found in ' + str(root))
+    if embed:
+        ensure_policy_vectors(index)
+    return index
 
 
-def compile_calculation_policy(index):
+def ensure_policy_vectors(index):
+    if not index['vectors']:
+        index['vectors'] = rag.embed_texts([
+            heading + '\n' + chunk if heading and heading != chunk else chunk
+            for heading, chunk in zip(index['contexts'], index['chunks'])
+        ])
+        index['terms'] = [Counter(re.findall(r'\w+', chunk.lower())) for chunk in index['chunks']]
+        index['document_frequency'] = Counter(term for terms in index['terms'] for term in terms)
+
+
+def retrieve_policy_positions(index, query, vector, k):
+    """Fuse dense and lexical ranks so exact policy terms also aid recall."""
+    words = set(re.findall(r'\w+', query.lower()))
+    frequency = index['document_frequency']
+    count = len(index['chunks'])
+    weights = {word: math.log1p(count / frequency[word]) for word in words if frequency[word]}
+    lexical = [sum(weights[word] for word in weights if word in terms) for terms in index['terms']]
+    lexical_order = sorted(range(count), key=lexical.__getitem__, reverse=True)
+    scores = Counter()
+    for order in (rag.top_k(vector, index['vectors'], 2 * k),
+                  [i for i in lexical_order[:2 * k] if lexical[i] > 0]):
+        for rank, i in enumerate(order, 1):
+            scores[i] += 1 / (10 + rank)
+    return [i for i, _ in scores.most_common(k)]
+
+
+def policy_passages(index, positions):
+    return [{'id': f'B{i+1:03d}', 'context': index['contexts'][i],
+             'text': index['chunks'][i]} for i in positions]
+
+
+# These describe the inputs the Python calculator can consume. The manual
+# supplies the values, conditions and citations.
+POLICY_QUERIES = (
+    ('Current home mortgage interest rate and stress-test adjustment in percentage points',
+     {'mortgage_rate_percent': 'annual mortgage rate in percent',
+      'stress_rate_increment_percent': 'stress increment in percentage points'}),
+    ('New home mortgage principal, amortized monthly instalments and debt servicing ratio formulas',
+     {'principal_formula': 'price_minus_down if explicitly supported',
+      'payment_formula': 'monthly_annuity_half_up if explicitly supported',
+      'dsr_formula': 'payment_plus_debt_over_income if explicitly supported'}),
+    ('Mortgage income recognition for base salary, guaranteed extra salary and bonus annual averaging',
+     {'base_salary_fraction': 'recognised base salary fraction',
+      'bonus_spread_months': 'number of months over which guaranteed bonus is spread'}),
+    ('Mortgage recognition of variable pay and commission, rent, and self-employed business profit',
+     {'variable_income_fraction': 'recognised variable pay fraction',
+      'rental_income_fraction': 'recognised rent fraction',
+      'self_employed_profit_fraction': 'recognised business profit fraction'}),
+    ('Existing monthly debt for mortgage affordability, outstanding credit card balances and student loan repayments',
+     {'credit_card_monthly_fraction': 'fraction of unpaid card balance treated as monthly debt',
+      'government_student_repayments_count': 'boolean whether monthly government student loan payments count'}),
+    ('Home mortgage eligibility applicant minimum and maximum age, maximum loan term and age at maturity',
+     {'age': {'min': 'years', 'max': 'years'},
+      'loan_term': {'max_years': 'years', 'max_maturity_age': 'years'}}),
+    ('Maximum residential mortgage loan-to-value by purchase price band and ordinary and stressed debt servicing ratio caps',
+     {'ltv': {'price_split': 'HKD', 'lower_price_cap': 'fraction', 'higher_price_cap': 'fraction'},
+      'dsr': 'ordinary maximum fraction', 'stress_dsr': 'stressed maximum fraction'}),
+    ('Home mortgage employment eligibility and minimum tenure for employee and self-employed borrower',
+     {'employment': {'employee_months': 'months', 'self_employed_months': 'months'}}),
+)
+APPROVAL_KEYS = frozenset(('age', 'loan_term', 'ltv', 'dsr', 'stress_dsr', 'employment'))
+FORMULA_VALUES = {'principal_formula': 'price_minus_down',
+                  'payment_formula': 'monthly_annuity_half_up',
+                  'dsr_formula': 'payment_plus_debt_over_income'}
+
+QUERY_OVERRIDES = {
+    'mortgage_rate_percent': 'Rate notice effective date. Home mortgage annual interest rate percent.',
+    'stress_rate_increment_percent': 'Mortgage stress test higher interest rate plus percentage points.',
+    'principal_formula': 'Mortgage loan principal equals property purchase price minus down payment.',
+    'payment_formula': 'Home mortgage monthly payment formula amortization principal monthly rate term rounding.',
+    'dsr_formula': 'Mortgage debt servicing ratio formula monthly payment existing debt recognised income.',
+}
+
+COMPILE_POLICY_SYSTEM = (
+    "Read the retrieved policy passages and extract the requested parameters for a new home mortgage. "
+    "Use currently applicable authoritative policy, including applicable cross-product rules. "
+    "Use scope and effective dates in the passages and their document context; "
+    "disregard superseded policies, examples, and other products. "
+    "If versions conflict, use the latest applicable policy only when the evidence establishes which applies. "
+    "For each requested parameter, find its source and report its value, source block ID, and exact quote. "
+    "Return a JSON object whose top-level keys are the parameter names. "
+    "Each value has the keys value, block, and quote. Return null only when the passages lack the parameter. "
+    "Copy quotes verbatim from the indicated passage text. For eligibility parameters also give rule_id "
+    "as printed in that passage. "
+    "A fraction is between 0 and 1, e.g. 50% is 0.5. Omit unsupported or ambiguous parameters. "
+    "For monthly_annuity_half_up require equal monthly amortization, annual rate divided by 12, "
+    "and rounding to the nearest dollar. For payment_plus_debt_over_income require the new monthly "
+    "payment plus existing monthly debt divided by recognised monthly income. Do not invent rules."
+)
+
+
+def valid_policy_value(key, value, schema):
+    if key in FORMULA_VALUES:
+        return value == FORMULA_VALUES[key]
+    if key == 'government_student_repayments_count':
+        return type(value) is bool
+    if isinstance(schema, dict):
+        return (isinstance(value, dict) and value.keys() == schema.keys() and
+                all(valid_policy_value('', value[k], unit) for k, unit in schema.items()) and
+                (key != 'age' or value['min'] <= value['max']))
+    if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
+        return False
+    if 'fraction' in schema:
+        return value <= 1
+    return key != 'bonus_spread_months' or value > 0
+
+
+def numbers_supported(value, quote):
+    """Check explicit numeric evidence when the quote contains figures."""
+    if isinstance(value, dict):
+        return all(numbers_supported(part, quote) for part in value.values())
+    if type(value) not in (int, float):
+        return True
+    quote = RULE_ID.sub('', quote)
+    figures = [(float(number.replace(',', '')), suffix)
+               for number, suffix in re.findall(r'\b(\d[\d,]*(?:\.\d+)?)\s*(%?)', quote)]
+    return (not figures or any(value == number or (suffix == '%' and value == number / 100)
+                               for number, suffix in figures))
+
+
+def parse_calculation_candidates(index, positions):
     """Parse supported manual wording without embedding/chat or fixed policy values.
 
     Each parameter carries its block/source/text. Missing, conflicting or unsupported
@@ -681,7 +703,8 @@ def compile_calculation_policy(index):
         found.setdefault(name, []).append({'value': value, 'block_id': f'B{i + 1:03d}',
                                           'source': index['sources'][i], 'text': text})
 
-    for i, text in enumerate(index['chunks']):
+    for i in positions:
+        text = index['chunks'][i]
         body = re.sub(r'^\s*\*\*[^*]+\*\*\s*', '', text).lower()
         if 'property price minus the down payment' in body:
             add('principal_formula', 'price_minus_down', i, text)
@@ -709,9 +732,12 @@ def compile_calculation_policy(index):
                 value = float(match[1]) / 100
                 if 0 <= value <= 1:
                     add(name, value, i, text)
-        match = re.search(r'home mortgage\s*:\s*\*{0,2}(\d+(?:\.\d+)?)\s*%', body)
-        if match:
-            add('mortgage_rate_percent', float(match[1]), i, text)
+        for line in body.splitlines():
+            rates = re.findall(r'(\d+(?:\.\d+)?)\s*%', line)
+            if (len(rates) == 1 and re.search(r'\b(?:home|residential)\s+mortgage\b', line)
+                    and re.search(r'\b(?:annual|a year|per annum|per year)\b', line)
+                    and not re.search(r'\b(?:late|overdue|stress|fee|discount|example)\b', line)):
+                add('mortgage_rate_percent', float(rates[0]), i, text)
         match = re.search(r'counts\s+(\d+(?:\.\d+)?)%\s+of the outstanding credit card balance', body)
         if match and 'full balance every month, nothing is counted' in body:
             add('credit_card_monthly_fraction', float(match[1]) / 100, i, text)
@@ -725,17 +751,18 @@ def compile_calculation_policy(index):
                 'credit_card_monthly_fraction', 'government_student_repayments_count')
     for key in expected:
         candidates = found.get(key, [])
-        if len(candidates) == 1:
+        if candidates and all(c['value'] == candidates[0]['value'] for c in candidates):
             entries[key] = candidates[0]
         else:
             errors[key] = 'missing_or_unsupported' if not candidates else 'ambiguous_policy'
     return {'entries': entries, 'errors': errors}
 
 
-def compile_approval_policy(index):
+def parse_approval_candidates(index, positions):
     """Extract supported conditions and their original rule IDs; no fixed thresholds."""
     found = {}
-    for i, text in enumerate(index['chunks']):
+    for i in positions:
+        text = index['chunks'][i]
         body = re.sub(r'^\s*\*\*[^*]+\*\*\s*', '', text).lower()
         ids = RULE_ID.findall(text)
         if not ids:
@@ -773,11 +800,121 @@ def compile_approval_policy(index):
     entries, errors = {}, {}
     for key in checks:
         choices = found.get(key, [])
-        if len(choices) == 1:
+        if choices and all(c['value'] == choices[0]['value'] for c in choices):
             entries[key] = choices[0]
         else:
             errors[key] = 'missing_or_unsupported' if not choices else 'ambiguous_policy'
     return {'entries': entries, 'errors': errors}
+
+
+def parameter_output_schema(schema, block_ids):
+    def object_schema(properties):
+        return {'type': 'object', 'properties': properties, 'required': list(properties),
+                'additionalProperties': False}
+
+    properties = {}
+    for key, spec in schema.items():
+        value = {'type': 'number'}
+        if isinstance(spec, dict):
+            value = object_schema({name: {'type': 'number'} for name in spec})
+        elif key in FORMULA_VALUES:
+            value = {'type': 'string', 'enum': [FORMULA_VALUES[key]]}
+        elif key == 'government_student_repayments_count':
+            value = {'type': 'boolean'}
+        entry = {'value': value, 'block': {'type': 'string', 'enum': block_ids},
+                 'quote': {'type': 'string'}}
+        if key in APPROVAL_KEYS:
+            entry['rule_id'] = {'type': 'string'}
+        properties[key] = {'anyOf': [object_schema(entry), {'type': 'null'}]}
+    return object_schema(properties)
+
+
+def is_current_passage(index, i):
+    # Treat explicit lifecycle statements as evidence. Every document remains
+    # searchable, including historical material and unrelated products.
+    context = index['contexts'][i]
+    return not re.search(r'\b(?:superseded|replaced) by\b|\bno longer in effect\b|'
+                         r'\bkept for reference only\b', context, re.I)
+
+
+def compile_retrieved_policy(index):
+    if 'compiled_policy' in index:
+        return index['compiled_policy']
+    ensure_policy_vectors(index)
+    queries = [QUERY_OVERRIDES.get(key, f'Home mortgage {key.replace("_", " ")}. {spec}')
+               for _, schema in POLICY_QUERIES for key, spec in schema.items()]
+    vectors = iter(rag.embed_texts(queries))
+    retrievals = iter(zip(queries, vectors))
+    groups = {group: {'entries': {}, 'errors': {}}
+              for group in ('calculation_policy', 'approval_policy')}
+    for task, schema in POLICY_QUERIES:
+        positions = []
+        for key in schema:
+            query, vector = next(retrievals)
+            ranked = retrieve_policy_positions(index, query, vector, 12)
+            positions.extend(ranked)
+            # A passage can refer to a table or explanation in the next paragraph.
+            positions.extend(i + 1 for i in ranked[:6] if i + 1 < len(index['chunks'])
+                             and index['sources'][i] == index['sources'][i + 1])
+        positions = [i for i in dict.fromkeys(positions) if is_current_passage(index, i)]
+        parsed = {**parse_calculation_candidates(index, positions)['entries'],
+                  **parse_approval_candidates(index, positions)['entries']}
+        for key in schema.keys() & parsed.keys():
+            group = 'approval_policy' if key in APPROVAL_KEYS else 'calculation_policy'
+            groups[group]['entries'][key] = parsed[key]
+        schema = {key: spec for key, spec in schema.items() if key not in parsed}
+        if not schema:
+            continue
+        if not positions:
+            for key in schema:
+                group = 'approval_policy' if key in APPROVAL_KEYS else 'calculation_policy'
+                groups[group]['errors'][key] = 'no_retrieved_policy'
+            continue
+        passages = policy_passages(index, positions)
+        by_id = {passage['id']: i for passage, i in zip(passages, positions)}
+        excerpts = '\n\n'.join(f"[{p['id']}] {p['context']}\n{p['text']}" for p in passages)
+        raw = chat(COMPILE_POLICY_SYSTEM,
+                   'Policy passages:\n' + excerpts + '\n\nTask: ' + task
+                   + '\nRequested parameters and units:\n' + json.dumps(schema),
+                   max_tokens=1000,
+                   output_schema=parameter_output_schema(schema, list(by_id)))
+        answer = first_json(raw) or {}
+        for key, spec in schema.items():
+            policy = groups['approval_policy' if key in APPROVAL_KEYS else 'calculation_policy']
+            entry = answer.get(key)
+            if not isinstance(entry, dict):
+                policy['errors'][key] = 'missing_or_unsupported'
+                continue
+            block, quote, value = entry.get('block'), entry.get('quote'), entry.get('value')
+            i = by_id.get(block) if isinstance(block, str) else None
+            if (i is None or not isinstance(quote, str) or not quote.strip() or
+                    quote.strip() not in index['chunks'][i] or not valid_policy_value(key, value, spec)
+                    or not numbers_supported(value, quote)):
+                policy['errors'][key] = 'invalid_policy_evidence'
+                continue
+            chunk = index['chunks'][i]
+            record = {'value': value, 'block_id': block, 'source': index['sources'][i],
+                      'text': chunk, 'quote': quote.strip()}
+            if key in APPROVAL_KEYS:
+                rule_id = entry.get('rule_id')
+                ids = RULE_ID.findall(chunk)
+                if len(set(ids)) == 1:
+                    rule_id = ids[0]
+                if not isinstance(rule_id, str) or rule_id not in ids:
+                    policy['errors'][key] = 'missing_rule_id'
+                    continue
+                record['rule_id'] = rule_id
+            policy['entries'][key] = record
+    index['compiled_policy'] = groups
+    return groups
+
+
+def compile_calculation_policy(index):
+    return compile_retrieved_policy(index)['calculation_policy']
+
+
+def compile_approval_policy(index):
+    return compile_retrieved_policy(index)['approval_policy']
 
 
 # ==================== 3. 条款选择 ====================
@@ -802,7 +939,8 @@ SELECT_RULES_SYSTEM = (
     "Include the rules for ordinary DSR and stressed DSR separately; "
     "one does not replace the other. A rule can be needed "
     "even when the applicant does not mention its topic. Include relevant rate notices. "
-    "Exclude rules exclusively for unrelated products and irrelevant income categories. "
+    "Exclude worked examples, FAQs that only summarize or point elsewhere, historical policy, "
+    "rules exclusively for unrelated products, and irrelevant income categories. "
     "Do not calculate, decide approval, or select every block by default. "
     "Select blocks separately for each task. For each task, include only blocks "
     "that supply its formula, threshold, applicable condition, or necessary dependency; "
@@ -896,10 +1034,23 @@ def complete_policy_coverage(text, fields, selection, index):
 
 def select_policy_clauses(text, fields, index):
     """LLM chooses blocks; Python validates identifiers and retrieves original text."""
-    catalog = [{'id': f'B{i + 1:03d}', 'source': source, 'text': chunk}
-               for i, (source, chunk) in enumerate(zip(index['sources'], index['chunks']))]
+    ensure_policy_vectors(index)
+    evidence = filter_application_instructions(text)['text']
+    # The generic policy dependencies are supplied separately by provenance.
+    # These queries recover case-specific rules and cross-product conditions.
+    queries = [
+        'Residential mortgage rules applicable to this application: ' + evidence,
+        'Mortgage eligibility, income and debt policy for these applicant facts: '
+        + json.dumps(fields, ensure_ascii=False),
+    ]
+    vectors = rag.embed_texts(queries)
+    positions = list(dict.fromkeys(
+        i for query, vector in zip(queries, vectors)
+        for i in retrieve_policy_positions(index, query, vector, 12)
+        if is_current_passage(index, i)))
+    catalog = policy_passages(index, positions)
     raw = chat(SELECT_RULES_SYSTEM, json.dumps(
-        {'application': text, 'extracted_facts': fields, 'policy_blocks': catalog},
+        {'application': evidence, 'extracted_facts': fields, 'policy_blocks': catalog},
         ensure_ascii=False), max_tokens=800)
     answer = first_json(raw)
     if not isinstance(answer, dict) or any(
@@ -907,7 +1058,8 @@ def select_policy_clauses(text, fields, index):
         return complete_policy_coverage(text, fields, {
                 'clauses': [], 'selected_blocks': [], 'invalid_ids': [],
                 'task_blocks': answer if isinstance(answer, dict) else {},
-                'status': 'invalid_response', 'raw_response': raw}, index)
+                'status': 'invalid_response', 'raw_response': raw,
+                'retrieved_blocks': [row['id'] for row in catalog]}, index)
     allowed = {row['id']: row['text'] for row in catalog}
     selected, invalid, task_blocks = [], [], {}
     for task in SELECTION_TASKS:
@@ -922,7 +1074,7 @@ def select_policy_clauses(text, fields, index):
                     selected.append(value)
     return complete_policy_coverage(text, fields, {
             'clauses': [allowed[key] for key in selected], 'selected_blocks': selected,
-            'task_blocks': task_blocks,
+            'task_blocks': task_blocks, 'retrieved_blocks': list(allowed),
             'invalid_ids': invalid, 'status': 'invalid_ids' if invalid else
             'ok' if selected else 'empty_selection', 'raw_response': raw}, index)
 
@@ -1095,10 +1247,9 @@ def decide_from_policy(fields, calc, calc_errors, policy, selected_blocks):
 def setup(policy_dir):
     """Build the policy index. Called once before any case."""
     global INDEX
-    # Task-based LLM selection does not consume vectors; avoid unused embeddings.
-    INDEX = build_mortgage_index(policy_dir, embed=False)
-    INDEX['calculation_policy'] = compile_calculation_policy(INDEX)
-    INDEX['approval_policy'] = compile_approval_policy(INDEX)
+    index = build_mortgage_index(policy_dir)
+    index.update(compile_retrieved_policy(index))
+    INDEX = index
     return INDEX
 
 
@@ -1120,6 +1271,7 @@ def decide(text):
     # Step 2: LLM selects applicable blocks; Python resolves original policy text.
     selection = select_policy_clauses(text, fields, INDEX)
     log_calculation({'event': 'policy_coverage', 'application': text,
+                     'retrieved_blocks': selection['retrieved_blocks'],
                      'llm_selected_blocks': selection['llm_selected_blocks'],
                      'selected_blocks': selection['selected_blocks'],
                      'coverage_additions': selection['coverage_additions'],

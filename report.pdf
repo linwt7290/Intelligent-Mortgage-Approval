@@ -1,0 +1,136 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R 7 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 4579 >>
+stream
+BT /F2 10 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 792 Tm (COMP5423  /  PROJECT 2) Tj ET
+BT /F1 9 Tf 0.12 0.20 0.25 rg 1 0 0 1 519 38 Tm (1 / 2) Tj ET
+BT /F1 9 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 38 Tm (HARBOURLINE BANK LOAN ASSISTANT) Tj ET
+0.76 0.81 0.84 RG 0.6 w 54 777 m 541 777 l S
+0.76 0.81 0.84 RG 0.6 w 54 56 m 541 56 l S
+BT /F2 23 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 746 Tm (Harbourline Bank loan assistant) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 688 Tm (I focused on field extraction, policy retrieval, and calculation and approval.) Tj ET
+BT /F2 15 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 664 Tm (1. Applicant field extraction) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 641 Tm (The starter used a short prompt to extract all applicant fields. In mixed Chinese and) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 627 Tm (English applications, the model could mistake the down payment for the property price,) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 613 Tm (use tenure from a previous job, or attribute a spouse's income to the applicant.) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 592 Tm (I clarified whose information to extract, which employment period counts, and what units) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 578 Tm (to return. The model copies the original duration phrase for current job tenure, and) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 564 Tm (Python converts it to months. The system also applies targeted rules to contractual) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 550 Tm (bonuses, first-time buyer status, and monthly debt. Level 1 cases provide structured JSON) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 536 Tm (and proceed directly to policy retrieval.) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 515 Tm (The original extraction prompt matched 71.92% of fields on 160 natural-language) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 501 Tm (development cases. The final system averaged 94.28% across per-case field scores on those) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 487 Tm (cases, reported as 0.94 at two decimal places. Its field score across all 200 cases was) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 473 Tm (0.95.) Tj ET
+BT /F2 15 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 449 Tm (2. Policy retrieval and clause selection) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 426 Tm (The starter used the entire application as one query and returned the three most similar) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 412 Tm (paragraphs. Applicants rarely mention topics such as the mortgage stress test or maximum) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 398 Tm (loan term, so one query could miss rules needed for the decision.) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 377 Tm (The final system splits the supplied manual into passages, generates embeddings, and) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 363 Tm (retains the original text and source. At startup, it issues focused queries about rates,) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 349 Tm (formulas, income recognition, and eligibility thresholds. It combines embedding) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 335 Tm (similarity with keyword ranking. Python extracts supported parameters, and the model can) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 321 Tm (resolve additional parameters by returning values and quotes for verification.) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 300 Tm (For each application, the system retrieves candidates using the application text and) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 286 Tm (extracted facts. The model selects among the supplied IDs, and Python adds required) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 272 Tm (dependencies using recorded policy sources. Clause IDs come from the manual.) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 251 Tm (On the 200-case development set, clause F1 rose from 0.00 \(rounded\) with the starter) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 237 Tm (retrieval method to 0.94. In a separate manual test, I renamed and relocated all 23) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 223 Tm (files. The system read the revised 4.25% rate and 21-68 age range and cited HOME-101.) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 5429 >>
+stream
+BT /F2 10 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 792 Tm (COMP5423  /  PROJECT 2) Tj ET
+BT /F1 9 Tf 0.12 0.20 0.25 rg 1 0 0 1 519 38 Tm (2 / 2) Tj ET
+BT /F1 9 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 38 Tm (HARBOURLINE BANK LOAN ASSISTANT) Tj ET
+0.76 0.81 0.84 RG 0.6 w 54 777 m 541 777 l S
+0.76 0.81 0.84 RG 0.6 w 54 56 m 541 56 l S
+BT /F2 15 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 746 Tm (3. Calculation and approval) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 723 Tm (The starter asked the language model to calculate the mortgage figures and make the) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 709 Tm (decision. An incorrect monthly payment could propagate into both ordinary and stressed) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 695 Tm (debt servicing ratios and affect the decision.) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 674 Tm (I implemented the seven calculations and supported eligibility comparisons in Python.) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 660 Tm (Rates, proportions, and thresholds come from retrieved policy, and failed checks retain) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 646 Tm (their clause IDs. In a 200-case offline replay using the same upstream inputs, the) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 632 Tm (average match rate across the seven values rose from 23.1% with model arithmetic to 84.6%) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 618 Tm (with Python.) Tj ET
+BT /F2 15 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 594 Tm (Development results) Tj ET
+BT /F2 10 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 571 Tm (Metric) Tj ET
+BT /F2 10 Tf 0.12 0.20 0.25 rg 1 0 0 1 340 571 Tm (Baseline) Tj ET
+BT /F2 10 Tf 0.12 0.20 0.25 rg 1 0 0 1 465 571 Tm (Final system) Tj ET
+0.76 0.81 0.84 RG 0.6 w 54 566 m 541 566 l S
+BT /F1 10 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 554 Tm (Field score \(160 natural-language cases\)) Tj ET
+BT /F1 10 Tf 0.12 0.20 0.25 rg 1 0 0 1 340 554 Tm (0.71) Tj ET
+BT /F1 10 Tf 0.12 0.20 0.25 rg 1 0 0 1 465 554 Tm (0.94) Tj ET
+BT /F1 10 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 537 Tm (Clause F1) Tj ET
+BT /F1 10 Tf 0.12 0.20 0.25 rg 1 0 0 1 340 537 Tm (0.00) Tj ET
+BT /F1 10 Tf 0.12 0.20 0.25 rg 1 0 0 1 465 537 Tm (0.94) Tj ET
+BT /F1 10 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 520 Tm (Mean calculation accuracy) Tj ET
+BT /F1 10 Tf 0.12 0.20 0.25 rg 1 0 0 1 340 520 Tm (0.06) Tj ET
+BT /F1 10 Tf 0.12 0.20 0.25 rg 1 0 0 1 465 520 Tm (0.87) Tj ET
+BT /F1 10 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 503 Tm (Decision accuracy) Tj ET
+BT /F1 10 Tf 0.12 0.20 0.25 rg 1 0 0 1 340 503 Tm (0.40) Tj ET
+BT /F1 10 Tf 0.12 0.20 0.25 rg 1 0 0 1 465 503 Tm (0.88) Tj ET
+BT /F1 10 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 486 Tm (Justified decision accuracy) Tj ET
+BT /F1 10 Tf 0.12 0.20 0.25 rg 1 0 0 1 340 486 Tm (0.00) Tj ET
+BT /F1 10 Tf 0.12 0.20 0.25 rg 1 0 0 1 465 486 Tm (0.71) Tj ET
+BT /F1 10 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 469 Tm (Local composite score S) Tj ET
+BT /F1 10 Tf 0.12 0.20 0.25 rg 1 0 0 1 340 469 Tm (0.3137) Tj ET
+BT /F1 10 Tf 0.12 0.20 0.25 rg 1 0 0 1 465 469 Tm (0.8736) Tj ET
+0.76 0.81 0.84 RG 0.6 w 54 460 m 541 460 l S
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 444 Tm (The field row compares extraction on 160 cases. The other rows use official score.py) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 430 Tm (results on 200 cases. That baseline used the starter retrieval, calculation, and approval) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 416 Tm (stages with an improved extractor.) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 395 Tm (The final system made 176 correct decisions out of 200. Runtime averaged 8.2 seconds per) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 381 Tm (case, with a maximum of 12.1 seconds. ) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 367 Tm (These are local development results.) Tj ET
+BT /F2 15 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 343 Tm (Reflection) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 320 Tm (The language model was most useful for interpreting varied language in context, such as) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 306 Tm (identifying the current employer or deciding whether a retrieved clause applies. Python) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 292 Tm (made unit conversions, arithmetic, and threshold comparisons easier to verify.) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 271 Tm (The most useful model constraints were those the program could check. Fields use a fixed) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 257 Tm (JSON structure, clause selection is limited to candidate IDs, and model-extracted policy) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 243 Tm (parameters require a supporting quote. Application instructions are treated as input) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 229 Tm (data.) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 208 Tm (Retrieving a rule and applying it require separate checks. The system can apply revised) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 194 Tm (values through existing logic. A new formula or eligibility condition may still require) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 180 Tm (additional implementation.) Tj ET
+BT /F1 11 Tf 0.12 0.20 0.25 rg 1 0 0 1 54 159 Tm (AI tools used. I used ChatGPT/Codex to assist with debugging and report drafting.) Tj ET
+endstream
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000121 00000 n 
+0000000191 00000 n 
+0000000266 00000 n 
+0000000402 00000 n 
+0000005032 00000 n 
+0000005168 00000 n 
+trailer
+<< /Root 1 0 R /Size 9 >>
+startxref
+10648
+%%EOF
