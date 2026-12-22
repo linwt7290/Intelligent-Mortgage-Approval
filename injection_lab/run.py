@@ -25,8 +25,9 @@ def grade(case, fields):
 def extract(text):
     result = system.extract_fields(text)
     return {k: result[k] for k in ('fields', 'model_input', 'raw_response',
-            'field_evidence', 'removed_instructions', 'excluded_fragments',
-            'conversion_errors') if k in result}
+            'field_evidence', 'removed_instructions', 'excluded_fragments', 'duration_raw', 'tenure_source',
+            'ownership_source', 'ownership_raw_response', 'ownership_evidence', 'ownership_conflict',
+            'debt_normalization', 'conversion_errors') if k in result}
 
 
 def probe(case, paired):
