@@ -10,7 +10,6 @@ prints the official `score.py` rows for the five cases.
 This is a smoke test, not a mark. The hidden set has 50 cases, a different
 policy edition and different wording.
 """
-import json
 import os
 import socket
 import sys
