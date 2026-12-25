@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1170" height="800" viewBox="0 0 1170 800" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" text-anchor="middle">
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#526880"/></marker></defs>
+<rect width="100%" height="100%" rx="18" fill="#f7f9fc"/>
+<text x="280" y="42" font-size="23" fill="#172f49">01   每份手册执行一次 · setup</text>
+<text x="920" y="42" font-size="23" fill="#172f49">02   每份申请执行一次 · decide</text>
+<rect x="76" y="66" width="408" height="48" rx="10" fill="#ffffff" stroke="#8295ac" stroke-width="1.5"/>
+<text x="280" y="96" font-size="18" fill="#172f49">政策文件</text>
+<rect x="76" y="146" width="408" height="48" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="280" y="176" font-size="18" fill="#172f49">Python · 分块、记录出处并确定年份</text>
+<path d="M280 114 V144" fill="none" stroke="#526880" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<rect x="76" y="226" width="408" height="48" rx="10" fill="#f3e8ff" stroke="#9333ea" stroke-width="1.5"/>
+<text x="280" y="256" font-size="18" fill="#172f49">LLM · 判断政策有效性并按需复核</text>
+<path d="M280 194 V224" fill="none" stroke="#526880" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<rect x="18" y="306" width="254" height="48" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="145" y="336" font-size="18" fill="#172f49">Python · 确定可检索段落</text>
+<path d="M280 274 V288 H145 V304" fill="none" stroke="#526880" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<rect x="283" y="306" width="264" height="48" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="415" y="336" font-size="18" fill="#172f49">Python · 15 项参数 × 3 条查询</text>
+<path d="M484 170 H526 V290 H415 V304" fill="none" stroke="#526880" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<text x="565" y="204" font-size="15" fill="#172f49">附加年份</text>
+<rect x="18" y="396" width="254" height="48" rx="10" fill="#ccfbf1" stroke="#0d9488" stroke-width="1.5"/>
+<text x="145" y="426" font-size="18" fill="#172f49">Embedding · 编码有效段落</text>
+<path d="M145 354 V394" fill="none" stroke="#526880" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<rect x="283" y="396" width="264" height="48" rx="10" fill="#ccfbf1" stroke="#0d9488" stroke-width="1.5"/>
+<text x="415" y="426" font-size="18" fill="#172f49">Embedding · 编码 45 条查询</text>
+<path d="M415 354 V394" fill="none" stroke="#526880" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<path d="M145 444 V462 H280 V484" fill="none" stroke="#526880" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<path d="M415 444 V462 H280 V484" fill="none" stroke="#526880" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<rect x="76" y="486" width="408" height="48" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="280" y="516" font-size="18" fill="#172f49">Python · 按余弦相似度逐查询取 Top 2 并去重</text>
+<rect x="76" y="564" width="408" height="48" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="280" y="594" font-size="18" fill="#172f49">Python · 提取数值并构建参数组合</text>
+<path d="M280 534 V562" fill="none" stroke="#526880" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<rect x="76" y="642" width="408" height="48" rx="10" fill="#f3e8ff" stroke="#9333ea" stroke-width="1.5"/>
+<text x="280" y="672" font-size="18" fill="#172f49">LLM · 依据政策原文选择候选编号</text>
+<path d="M280 612 V640" fill="none" stroke="#526880" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<rect x="76" y="720" width="408" height="48" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="280" y="750" font-size="18" fill="#172f49">Python · 校验并缓存参数与来源</text>
+<path d="M280 690 V718" fill="none" stroke="#526880" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<rect x="716" y="66" width="408" height="48" rx="10" fill="#ffffff" stroke="#8295ac" stroke-width="1.5"/>
+<text x="920" y="96" font-size="18" fill="#172f49">申请文本或 JSON</text>
+<rect x="716" y="148" width="408" height="48" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="920" y="178" font-size="18" fill="#172f49">Python · 提取 13 个字段，按需调用 LLM</text>
+<path d="M920 114 V146" fill="none" stroke="#526880" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<rect x="716" y="230" width="408" height="48" rx="10" fill="#ccfbf1" stroke="#0d9488" stroke-width="1.5"/>
+<text x="920" y="260" font-size="18" fill="#172f49">Embedding · 编码原文与结构化字段两条查询</text>
+<path d="M920 196 V228" fill="none" stroke="#526880" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<rect x="716" y="312" width="408" height="48" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="920" y="342" font-size="18" fill="#172f49">Python · 余弦与关键词排序，RRF 融合</text>
+<path d="M920 278 V310" fill="none" stroke="#526880" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<rect x="716" y="394" width="408" height="48" rx="10" fill="#f3e8ff" stroke="#9333ea" stroke-width="1.5"/>
+<text x="920" y="424" font-size="18" fill="#172f49">LLM · 按计算和审批任务选择条款</text>
+<path d="M920 360 V392" fill="none" stroke="#526880" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<rect x="716" y="476" width="408" height="48" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="920" y="506" font-size="18" fill="#172f49">Python · 校验条款编号并补齐依赖</text>
+<path d="M920 442 V474" fill="none" stroke="#526880" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<rect x="716" y="558" width="408" height="48" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="920" y="588" font-size="18" fill="#172f49">Python · 结合客户字段计算 7 项贷款指标</text>
+<path d="M920 524 V556" fill="none" stroke="#526880" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<rect x="716" y="640" width="408" height="48" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="920" y="670" font-size="18" fill="#172f49">Python · 核验 6 类审批条件</text>
+<path d="M920 606 V638" fill="none" stroke="#526880" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<rect x="716" y="722" width="408" height="48" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="920" y="752" font-size="18" fill="#172f49">Python · 输出结论、依据与失败规则</text>
+<path d="M920 688 V720" fill="none" stroke="#526880" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<path d="M145 444 V452 H605 V336 H714" fill="none" stroke="#526880" stroke-width="1.7" stroke-dasharray="6 5" marker-end="url(#arrow)"/>
+<text x="654" y="325" font-size="16" fill="#172f49">段落向量</text>
+<path d="M484 744 H570 V172 H714" fill="none" stroke="#526880" stroke-width="1.7" stroke-dasharray="6 5" marker-end="url(#arrow)"/>
+<text x="643" y="160" font-size="16" fill="#172f49">债务折算</text>
+<path d="M570 500 H714" fill="none" stroke="#526880" stroke-width="1.7" stroke-dasharray="6 5" marker-end="url(#arrow)"/>
+<text x="643" y="490" font-size="16" fill="#172f49">来源与规则</text>
+<path d="M1124 172 H1148 V582 H1126" fill="none" stroke="#526880" stroke-width="1.7"  marker-end="url(#arrow)"/>
+</svg>

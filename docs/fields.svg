@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="524" viewBox="0 0 860 524" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" text-anchor="middle">
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#526880"/></marker></defs>
+<rect width="100%" height="100%" rx="18" fill="#f7f9fc"/>
+<rect x="226" y="20" width="408" height="48" rx="10" fill="#ffffff" stroke="#8295ac" stroke-width="1.5"/>
+<text x="430" y="50" font-size="18" fill="#172f49">中英文申请</text>
+<rect x="226" y="86" width="408" height="48" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="430" y="116" font-size="18" fill="#172f49">Python · 过滤指令标记，定位原文证据</text>
+<path d="M430 68 V84" fill="none" stroke="#526880" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<rect x="226" y="152" width="408" height="48" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="430" y="182" font-size="18" fill="#172f49">Python · 规则能否确定字段值？</text>
+<path d="M430 134 V150" fill="none" stroke="#526880" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<path d="M430 200 V218 H212 V244" fill="none" stroke="#526880" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<path d="M430 200 V218 H648 V244" fill="none" stroke="#526880" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<text x="278" y="211" font-size="15" fill="#172f49">明确</text>
+<text x="582" y="211" font-size="15" fill="#172f49">需要消歧</text>
+<rect x="32" y="246" width="360" height="48" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="212" y="276" font-size="18" fill="#172f49">Python · 直接提取</text>
+<rect x="468" y="246" width="360" height="48" rx="10" fill="#f3e8ff" stroke="#9333ea" stroke-width="1.5"/>
+<text x="648" y="276" font-size="18" fill="#172f49">LLM · 根据上下文选择候选</text>
+<rect x="468" y="312" width="360" height="48" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="648" y="342" font-size="18" fill="#172f49">Python · 校验编号并取回原始值</text>
+<path d="M648 294 V310" fill="none" stroke="#526880" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<path d="M212 294 V370 H430 V388" fill="none" stroke="#526880" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<path d="M648 360 V370 H430 V388" fill="none" stroke="#526880" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<rect x="226" y="390" width="408" height="48" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="430" y="420" font-size="18" fill="#172f49">Python · 换算单位、检查冲突、汇总字段</text>
+<rect x="226" y="458" width="408" height="48" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="430" y="488" font-size="18" fill="#172f49">Python · 输出标准字段，标记未解决的问题</text>
+<path d="M430 438 V456" fill="none" stroke="#526880" stroke-width="1.7"  marker-end="url(#arrow)"/>
+</svg>

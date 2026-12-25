@@ -28,44 +28,7 @@
 
 项目的核心问题是如何让小模型读懂政策，并让每个计算结果都能追溯到政策出处。系统将一次运行拆成两个阶段。先把整份手册解析成可复用的参数，再为每位客户选择适用条款并执行计算。
 
-```mermaid
-flowchart TD
-    subgraph Setup["每份手册执行一次 · setup"]
-        A["政策文件"] --> B["Python · 分块并记录出处"]
-        B --> Y["Python · 确定申请年份"]
-        Y --> V["LLM · 政策有效性判断与二次确认"]
-        V --> T["Python · 确定可检索段落"]
-        U["预定义查询 · 15 项参数 × 3 种表述"] --> W["Python · 构造 45 条查询"]
-        Y -->|年份已知时附加| W
-        W --> Q["Embedding · 编码查询语句"]
-        T --> P["Embedding · 仅编码可检索段落"]
-        P --> C["Python · 按余弦相似度逐查询取 Top 2 并去重"]
-        Q --> C
-        C --> N["Python · 提取数值、构建参数组合"]
-        N --> D["LLM · 依据政策原文选择候选编号"]
-        D --> E[("Python · 校验并缓存参数与来源")]
-    end
-    subgraph Decide["每份申请执行一次 · decide"]
-        F["申请文本或 JSON"] --> G["Python · 提取 13 个字段，按需调用 LLM 消歧"]
-        G --> H["Embedding · 编码申请原文与字段两条查询"]
-        H --> R["Python · 余弦相似度与关键词排序，RRF 融合"]
-        R --> S["LLM · 按计算和审批任务选择条款"]
-        S --> I["Python · 校验条款编号并补齐依赖"]
-        G --> J["Python · 计算 7 项贷款指标"]
-        I --> J
-        J --> K["Python · 核验 6 类审批条件"]
-        K --> L["Python · 输出结论、依据与失败规则"]
-    end
-    P -.->|复用可检索段落向量| R
-    E -.->|债务折算| G
-    E -.->|来源与规则| I
-    classDef py fill:#DBEAFE,stroke:#2563EB,color:#172554
-    classDef model fill:#F3E8FF,stroke:#9333EA,color:#3B0764
-    classDef vector fill:#CCFBF1,stroke:#0D9488,color:#134E4A
-    class B,Y,T,W,C,N,E,G,R,I,J,K,L py
-    class V,D,S model
-    class P,Q,H vector
-```
+![双阶段政策检索与审批架构](docs/architecture.svg)
 
 **蓝色 Python** 负责规则处理、相似度排序和计算审批。**绿色 Embedding**（Qwen3-Embedding-0.6B）将文本编码为向量。**紫色 LLM**（Qwen3-1.7B）负责语义判断和候选选择。虚线表示逐题复用的初始化结果。
 
@@ -79,21 +42,7 @@ flowchart TD
 
 #### 从原文到标准字段
 
-```mermaid
-flowchart TD
-    A["中英文申请"] --> B["Python · 过滤指令标记，定位原文证据"]
-    B --> C{"Python · 规则能否确定字段值？"}
-    C -->|明确| D["Python · 直接提取"]
-    C -->|需要消歧| E["LLM · 根据上下文选择候选"]
-    E --> H["Python · 校验编号并取回原始值"]
-    D --> F["Python · 换算单位、检查冲突、汇总字段"]
-    H --> F
-    F --> G["Python · 输出标准字段，标记未解决的问题"]
-    classDef py fill:#DBEAFE,stroke:#2563EB,color:#172554
-    classDef model fill:#F3E8FF,stroke:#9333EA,color:#3B0764
-    class B,C,D,H,F,G py
-    class E model
-```
+![客户信息提取流程](docs/fields.svg)
 
 | 提取任务 | 输出字段 | 关键判断 |
 |---|---|---|
