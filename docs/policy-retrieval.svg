@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="960" viewBox="0 0 1200 960" font-family="Microsoft YaHei, PingFang SC, sans-serif" role="img" aria-labelledby="title">
+<title id="title">房贷政策检索模块的数据流</title>
+<defs><marker id="a" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#53728a"/></marker></defs>
+<rect width="1200" height="960" fill="#f5f8fc"/>
+<text x="48" y="58" font-size="36" fill="#142d47" font-weight="700">房贷政策检索模块</text>
+<text x="48" y="96" font-size="20" fill="#415972" font-weight="400">实线表示处理顺序，虚线表示逐案复用的索引与政策参数。</text>
+<text x="48" y="155" font-size="23" fill="#245ca0" font-weight="700">01   手册初始化  /  setup()</text>
+<rect x="48" y="184" width="492" height="100" rx="14" fill="#fff" stroke="#245ca0" stroke-opacity=".36"/>
+<text x="70" y="220" font-size="22" fill="#245ca0" font-weight="700">政策手册 · Markdown / TXT</text>
+<text x="70" y="255" font-size="18" fill="#354b60" font-weight="400">按段落与条款编号切分，保留文件名和标题</text>
+<path d="M294 284v46" fill="none" stroke="#53728a" stroke-width="2.4"  marker-end="url(#a)"/>
+<rect x="48" y="334" width="492" height="120" rx="14" fill="#fff" stroke="#245ca0" stroke-opacity=".36"/>
+<text x="70" y="370" font-size="22" fill="#245ca0" font-weight="700">文档筛选与索引</text>
+<text x="70" y="405" font-size="18" fill="#354b60" font-weight="400">判断年份和业务范围，建立词项索引</text>
+<text x="70" y="433" font-size="18" fill="#354b60" font-weight="400">为保留的段落生成向量并缓存</text>
+<path d="M294 454v26" fill="none" stroke="#53728a" stroke-width="2.4"  marker-end="url(#a)"/>
+<rect x="48" y="484" width="492" height="120" rx="14" fill="#fff" stroke="#245ca0" stroke-opacity=".36"/>
+<text x="70" y="520" font-size="22" fill="#245ca0" font-weight="700">按参数检索</text>
+<text x="70" y="555" font-size="18" fill="#354b60" font-weight="400">每条参数查询按余弦相似度取前 2 段</text>
+<text x="70" y="583" font-size="18" fill="#354b60" font-weight="400">合并去重，另行检索月供公式来源</text>
+<path d="M294 604v26" fill="none" stroke="#53728a" stroke-width="2.4"  marker-end="url(#a)"/>
+<rect x="48" y="634" width="492" height="120" rx="14" fill="#fff" stroke="#245ca0" stroke-opacity=".36"/>
+<text x="70" y="670" font-size="22" fill="#245ca0" font-weight="700">候选解析与选择</text>
+<text x="70" y="705" font-size="18" fill="#354b60" font-weight="400">Python 构造数值和规则候选，LLM 辅助选择</text>
+<text x="70" y="733" font-size="18" fill="#354b60" font-weight="400">记录参数值、原文出处及缺失项</text>
+<path d="M294 754v26" fill="none" stroke="#53728a" stroke-width="2.4"  marker-end="url(#a)"/>
+<rect x="48" y="784" width="492" height="100" rx="14" fill="#245ca0" stroke="#245ca0" stroke-opacity=".36"/>
+<text x="70" y="820" font-size="22" fill="white" font-weight="700">共享索引 INDEX</text>
+<text x="70" y="855" font-size="18" fill="white" font-weight="400">段落向量、词频、计算参数与审批规则</text>
+<text x="660" y="155" font-size="23" fill="#047367" font-weight="700">02   逐案检索  /  select_policy_clauses()</text>
+<rect x="660" y="184" width="492" height="100" rx="14" fill="#fff" stroke="#047367" stroke-opacity=".36"/>
+<text x="682" y="220" font-size="22" fill="#047367" font-weight="700">申请原文 + 13 项客户字段</text>
+<text x="682" y="255" font-size="18" fill="#354b60" font-weight="400">过滤原文中的指令，分别构造原文和字段查询</text>
+<path d="M906 284v46" fill="none" stroke="#53728a" stroke-width="2.4"  marker-end="url(#a)"/>
+<rect x="660" y="334" width="492" height="120" rx="14" fill="#fff" stroke="#047367" stroke-opacity=".36"/>
+<text x="682" y="370" font-size="22" fill="#047367" font-weight="700">每条查询独立做混合检索</text>
+<text x="682" y="405" font-size="18" fill="#354b60" font-weight="400">向量相似度排名 + 按词频加权的词项排名</text>
+<text x="682" y="433" font-size="18" fill="#354b60" font-weight="400">两路各取最多 24 段参与融合</text>
+<path d="M906 454v26" fill="none" stroke="#53728a" stroke-width="2.4"  marker-end="url(#a)"/>
+<rect x="660" y="484" width="492" height="120" rx="14" fill="#fff" stroke="#047367" stroke-opacity=".36"/>
+<text x="682" y="520" font-size="22" fill="#047367" font-weight="700">倒数排名融合（RRF）</text>
+<text x="682" y="555" font-size="18" fill="#354b60" font-weight="400">累加 1 / (10 + 排名)，每条查询保留前 12 段</text>
+<text x="682" y="583" font-size="18" fill="#354b60" font-weight="400">合并两组候选并去重，最多得到 24 段</text>
+<path d="M906 604v26" fill="none" stroke="#53728a" stroke-width="2.4"  marker-end="url(#a)"/>
+<rect x="660" y="634" width="492" height="120" rx="14" fill="#fff" stroke="#047367" stroke-opacity=".36"/>
+<text x="682" y="670" font-size="22" fill="#047367" font-weight="700">必引条款核对与冲突复核</text>
+<text x="682" y="705" font-size="18" fill="#354b60" font-weight="400">按审批要求和收入来源确定必引条款</text>
+<text x="682" y="733" font-size="18" fill="#354b60" font-weight="400">仅在候选明确胜出时局部替换，再核对覆盖</text>
+<path d="M906 754v26" fill="none" stroke="#53728a" stroke-width="2.4"  marker-end="url(#a)"/>
+<rect x="660" y="784" width="492" height="100" rx="14" fill="#047367" stroke="#047367" stroke-opacity=".36"/>
+<text x="682" y="820" font-size="22" fill="white" font-weight="700">本案政策与引用依据</text>
+<text x="682" y="855" font-size="18" fill="white" font-weight="400">交给贷款计算和审批模块，记录检索与变更日志</text>
+<path d="M540 834H600V394H656" fill="none" stroke="#53728a" stroke-width="2.4" stroke-dasharray="7 5" marker-end="url(#a)"/>
+<path d="M600 694H656" fill="none" stroke="#53728a" stroke-width="2.4" stroke-dasharray="7 5" marker-end="url(#a)"/>
+<text x="48" y="932" font-size="20" fill="#344e68" font-weight="600">共享参数只读。逐案复核只调整已有的部分参数，无法补回初始化时缺失的规则。</text>
+</svg>

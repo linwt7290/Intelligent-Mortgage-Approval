@@ -71,11 +71,11 @@ def grade(case, trace):
                 extra_failures=sorted(cited-failed))
 
 
-def main():
+def main(answer_path=Path(__file__).with_name('answers.jsonl')):
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('traces', type=Path)
     path = cli.parse_args().traces
-    answers = read(Path(__file__).with_name('answers.jsonl'))
+    answers = read(answer_path)
     traces = read(path)
     unknown = traces.keys()-answers.keys()
     if unknown:
@@ -94,6 +94,7 @@ def main():
     print(f'approve={acc[0]:.4f} reject={acc[1]:.4f} balanced={mean(acc):.4f} S={total:.6f}')
     print('Wrong decisions:', ' '.join(r['id'] for r in rows if not r['decision']) or 'none')
     print('Diagnostics:', report)
+    return rows
 
 
 if __name__ == '__main__':

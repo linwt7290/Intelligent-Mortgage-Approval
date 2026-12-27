@@ -41,7 +41,7 @@
 <rect x="314" y="547" width="248" height="185" rx="12" fill="#e5efff" stroke="#6696dd" stroke-width="1.5"/>
 <text x="438" y="582" font-size="27" fill="#164ca1" font-weight="700">Top 3</text>
 <text x="438" y="615" font-size="18" fill="#153254" font-weight="700">每个政策段落选 3 类参数</text>
-<text x="438" y="649" font-size="17" fill="#152e4c">每类取 3 条查询的最高分</text>
+<text x="438" y="649" font-size="17" fill="#152e4c">每类取 3 条查询的平均分</text>
 <text x="438" y="678" font-size="17" fill="#152e4c">在 15 类参数中排前 3</text>
 <text x="438" y="707" font-size="17" fill="#152e4c">保留候选参数类别</text>
 <path d="M438 732 v25" stroke="#526880" stroke-width="2" fill="none" marker-end="url(#arrow)"/>

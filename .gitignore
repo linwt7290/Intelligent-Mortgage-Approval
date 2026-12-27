@@ -13,6 +13,12 @@ __pycache__/
 .vscode/
 .idea/
 
+# Local 2035 evaluation dataset and outputs
+/final_2035/
+/results/2035/
+/traces-2035.jsonl
+/traces-2035.scores.jsonl
+
 # Generated evaluation results
 logs/
 *-traces.jsonl
